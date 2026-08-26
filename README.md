@@ -46,6 +46,7 @@ php artisan vendor:publish --tag=laravel-rector-config
 - [`ForbidClassUsageRector`](#forbidclassusagerector) — Statements must not name a configured class
 - [`ForbidCommentPhraseRector`](#forbidcommentphraserector) — Comments must not carry a configured phrase
 - [`ForbidDuplicateBladeElementRector`](#forbidduplicatebladeelementrector) — Blade templates must write a configured element once
+- [`ForbidKeywordUsageRector`](#forbidkeywordusagerector) — PHP files must not use a configured keyword
 - [`RenameParamToMatchTypeExactCaseRector`](#renameparamtomatchtypeexactcaserector) — Rename param to match class type hint exactly (PascalCase)
 
 Register the rules you want in `rector.php`:
@@ -62,6 +63,7 @@ use ZeroToProd\LaravelRector\Rector\ForbidBladeAttributeValueRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassUsageRector;
 use ZeroToProd\LaravelRector\Rector\ForbidCommentPhraseRector;
 use ZeroToProd\LaravelRector\Rector\ForbidDuplicateBladeElementRector;
+use ZeroToProd\LaravelRector\Rector\ForbidKeywordUsageRector;
 use ZeroToProd\LaravelRector\Rector\RenameParamToMatchTypeExactCaseRector;
 
 return RectorConfig::configure()
@@ -81,6 +83,7 @@ return RectorConfig::configure()
         ForbidClassUsageRector::class,
         ForbidCommentPhraseRector::class,
         ForbidDuplicateBladeElementRector::class,
+        ForbidKeywordUsageRector::class,
         RenameParamToMatchTypeExactCaseRector::class,
     ]);
 ```
@@ -106,9 +109,9 @@ Configured with:
 
 ```php
 ->withConfiguredRule(AddReadonlyToClassWithTraitRector::class, [
-    'traits' => array (
-  0 => 'App\\Helpers\\DataModel',
-),
+    'traits' => [
+        'App\\Helpers\\DataModel',
+    ],
 ])
 ```
 
@@ -126,9 +129,9 @@ Configured with:
 
 ```php
 ->withConfiguredRule(AddReadonlyToClassWithTraitRector::class, [
-    'traits' => array (
-  0 => 'App\\Helpers\\DataModel',
-),
+    'traits' => [
+        'App\\Helpers\\DataModel',
+    ],
     'leave_todo' => true,
 ])
 ```
@@ -404,9 +407,9 @@ Configured with:
 
 ```php
 ->withConfiguredRule(ForbidBladeAttributeValueRector::class, [
-    'attributes' => array (
-  'href' => '#^/#',
-),
+    'attributes' => [
+        'href' => '#^/#',
+    ],
 ])
 ```
 
@@ -439,9 +442,9 @@ Configured with:
 
 ```php
 ->withConfiguredRule(ForbidClassUsageRector::class, [
-    'classes' => array (
-  0 => 'Illuminate\\Support\\Facades\\DB',
-),
+    'classes' => [
+        'Illuminate\\Support\\Facades\\DB',
+    ],
 ])
 ```
 
@@ -477,9 +480,9 @@ Configured with:
 
 ```php
 ->withConfiguredRule(ForbidCommentPhraseRector::class, [
-    'phrases' => array (
-  0 => '/fixme/i',
-),
+    'phrases' => [
+        '/fixme/i',
+    ],
 ])
 ```
 
@@ -516,9 +519,9 @@ Configured with:
 
 ```php
 ->withConfiguredRule(ForbidDuplicateBladeElementRector::class, [
-    'elements' => array (
-  0 => 'title',
-),
+    'elements' => [
+        'title',
+    ],
 ])
 ```
 
@@ -526,6 +529,45 @@ Configured with:
 -<title>@yield('title')</title>
 -<title>Dashboard</title>
 +<title>@yield('title', 'Dashboard')</title>
+```
+
+### `ForbidKeywordUsageRector`
+
+A PHP keyword a project has decided against is a language construct no file
+should use: a `switch` whose cases should be behavior, a `match` whose
+branches should be named decisions.
+
+Which keywords those are is yours to name, with `keywords`. They are matched
+the way PHP reads them, without regard to case, and only as PHP tokens, so a
+word in a comment, string, heredoc or identifier is not a violation. A
+configured word PHP does not reserve as a keyword is refused rather than
+quietly matching nothing.
+
+There is no generally correct rewrite for a forbidden language construct, so
+every use is reported as an error naming the keyword and the line it is
+written on.
+
+Configured with `leave_todo`, the rule reports nothing: choosing the
+replacement remains a decision for whoever reads the code.
+
+Configured with:
+
+```php
+->withConfiguredRule(ForbidKeywordUsageRector::class, [
+    'keywords' => [
+        'switch',
+    ],
+])
+```
+
+```diff
+-switch ($status) {
+-    case 'paid':
+-        return true;
+-    default:
+-        return false;
+-}
++return $status === 'paid';
 ```
 
 ### `RenameParamToMatchTypeExactCaseRector`

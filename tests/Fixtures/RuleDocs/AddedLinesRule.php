@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace ZeroToProd\LaravelRector\Tests\Fixtures\RuleDocs;
 
 use Symplify\RuleDocGenerator\Contract\DocumentedRuleInterface;
-use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
+use Symplify\RuleDocGenerator\ValueObject\CodeSample\ConfiguredCodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 
 /**
@@ -20,7 +20,10 @@ final class AddedLinesRule implements DocumentedRuleInterface
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition('Adds a trailing line', [
-            new CodeSample('first();', "first();\nsecond();"),
+            new ConfiguredCodeSample('first();', "first();\nsecond();", [
+                'phrases' => ['/fixme/i'],
+                'excluded_phrases' => [],
+            ]),
         ]);
     }
 }

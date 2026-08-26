@@ -201,7 +201,7 @@ final class RuleDocumentation
         $options = [];
 
         foreach ($CodeSample->getConfiguration() as $option => $value) {
-            $options[] = sprintf('    %s => %s,', var_export($option, true), var_export($value, true));
+            $options[] = sprintf('    %s => %s,', var_export($option, true), self::export($value, 4));
         }
 
         return implode("\n", [
@@ -215,6 +215,35 @@ final class RuleDocumentation
             '',
             $diff,
         ]);
+    }
+
+    /** A PHP value written with short array syntax at the given indentation. */
+    private static function export(mixed $value, int $indent): string
+    {
+        if (! is_array($value)) {
+            return var_export($value, true);
+        }
+
+        if ($value === []) {
+            return '[]';
+        }
+
+        $lines = ['['];
+        $isList = array_is_list($value);
+
+        foreach ($value as $key => $item) {
+            $prefix = str_repeat(' ', $indent + 4);
+
+            if (! $isList) {
+                $prefix .= var_export($key, true).' => ';
+            }
+
+            $lines[] = $prefix.self::export($item, $indent + 4).',';
+        }
+
+        $lines[] = str_repeat(' ', $indent).']';
+
+        return implode("\n", $lines);
     }
 
     /**

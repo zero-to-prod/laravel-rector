@@ -31,7 +31,7 @@ it('omits a class that documents no rule', function (): void {
 
 it('renders the class doc comment as prose, dropping its tags', function (): void {
     expect(renderRuleDocs())
-        ->toContain("### `AddedLinesRule`\n\nAdds the line the sample is missing.\n\nA second paragraph, so the prose is more than one.\n\n```diff")
+        ->toContain("### `AddedLinesRule`\n\nAdds the line the sample is missing.\n\nA second paragraph, so the prose is more than one.")
         ->not->toContain('@see');
 });
 
@@ -44,6 +44,12 @@ it('renders a sample as a diff, keeping the lines the rule leaves alone', functi
         ->toContain("```diff\n first();\n+second();\n```")
         ->toContain("```diff\n first();\n-second();\n```")
         ->toContain("```diff\n-old();\n+added();\n keep();\n```");
+});
+
+it('renders configured arrays with short syntax', function (): void {
+    expect(renderRuleDocs())
+        ->toContain("    'phrases' => [\n        '/fixme/i',\n    ],")
+        ->toContain("    'excluded_phrases' => [],");
 });
 
 it('writes the section between the markers, leaving the rest of the readme alone', function (): void {

@@ -14,6 +14,7 @@ use ZeroToProd\LaravelRector\Rector\ForbidBladeAttributeValueRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassUsageRector;
 use ZeroToProd\LaravelRector\Rector\ForbidCommentPhraseRector;
 use ZeroToProd\LaravelRector\Rector\ForbidDuplicateBladeElementRector;
+use ZeroToProd\LaravelRector\Rector\ForbidKeywordUsageRector;
 use ZeroToProd\LaravelRector\Rector\RenameParamToMatchTypeExactCaseRector;
 
 it('documents what it does with a before and after sample', function (DocumentedRuleInterface $Rector): void {
@@ -38,5 +39,6 @@ it('documents what it does with a before and after sample', function (Documented
     fn (): ForbidClassUsageRector => new ForbidClassUsageRector,
     fn (): ForbidCommentPhraseRector => new ForbidCommentPhraseRector,
     fn (): ForbidDuplicateBladeElementRector => new ForbidDuplicateBladeElementRector,
+    fn (): ForbidKeywordUsageRector => new ForbidKeywordUsageRector,
     fn (): RenameParamToMatchTypeExactCaseRector => new ReflectionClass(RenameParamToMatchTypeExactCaseRector::class)->newInstanceWithoutConstructor(),
 ]);

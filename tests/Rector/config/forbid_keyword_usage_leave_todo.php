@@ -9,4 +9,5 @@ return RectorConfig::configure()
     ->withConfiguredRule(ForbidKeywordUsageRector::class, [
         ForbidKeywordUsageRector::KEYWORDS => ['switch', 'match'],
         ForbidKeywordUsageRector::LEAVE_TODO => true,
+        ForbidKeywordUsageRector::TODO_COMMENT => '// FIXME: replace forbidden keyword usage',
     ]);

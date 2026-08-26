@@ -31,7 +31,8 @@ use ZeroToProd\LaravelRector\Concerns\LeavesTodo;
  * reported as an error naming the keyword and the line it is written on.
  *
  * Configured with `leave_todo`, the rule leaves a comment on the closest statement carrying the
- * keyword instead of reporting an error. Running twice leaves one comment rather than two.
+ * keyword instead of reporting an error. Set `todo_comment` to replace the complete comment,
+ * including its `TODO` keyword. Running twice leaves one comment rather than two.
  */
 final class ForbidKeywordUsageRector extends AbstractRector implements ConfigurableRectorInterface, DocumentedRuleInterface
 {
@@ -40,6 +41,8 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
     }
 
     public const string KEYWORDS = 'keywords';
+
+    public const string TODO_COMMENT = 'todo_comment';
 
     /** @var array<string, int> PHP keywords and the tokenizer tokens that name them */
     private const array TOKENS = [
@@ -125,10 +128,19 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
     /** @var array<string, int> Configured keywords and the tokenizer tokens that name them */
     private array $keywords = [];
 
+    private ?string $todoComment = null;
+
     /** @param  mixed[]  $configuration */
     public function configure(array $configuration): void
     {
         $this->configureLeavesTodo($configuration);
+        $todoComment = $configuration[self::TODO_COMMENT] ?? null;
+
+        if ($todoComment !== null && ! is_string($todoComment)) {
+            throw new InvalidConfigurationException('The "todo_comment" configuration must be a string.');
+        }
+
+        $this->todoComment = $todoComment;
 
         $keywords = $configuration[self::KEYWORDS] ?? [];
         $this->keywords = [];
@@ -172,13 +184,17 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
                     };
                     CODE_SAMPLE,
                 <<<'CODE_SAMPLE'
-                    // TODO: do not use PHP keyword match
+                    // FIXME: replace this match expression
                     return match ($status) {
                         'paid' => true,
                         default => false,
                     };
                     CODE_SAMPLE,
-                [self::KEYWORDS => ['match'], self::LEAVE_TODO => true],
+                [
+                    self::KEYWORDS => ['match'],
+                    self::LEAVE_TODO => true,
+                    self::TODO_COMMENT => '// FIXME: replace this match expression',
+                ],
             ),
         ]);
     }
@@ -224,7 +240,12 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
 
             assert($Statement instanceof Stmt);
 
-            if ($this->annotate($Statement, sprintf('do not use PHP keyword %s', $this->normalize($Token->text))) instanceof Node) {
+            $comment = $this->todoComment;
+            $annotated = $comment === null
+                ? $this->annotate($Statement, sprintf('do not use PHP keyword %s', $this->normalize($Token->text)))
+                : $this->annotateWithComment($Statement, $comment);
+
+            if ($annotated instanceof Node) {
                 $changed = true;
             }
         }

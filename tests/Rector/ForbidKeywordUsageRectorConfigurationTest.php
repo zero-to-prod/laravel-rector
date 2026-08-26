@@ -19,3 +19,12 @@ it('accepts configured keywords without regard to casing or surrounding whitespa
         ForbidKeywordUsageRector::KEYWORDS => [' SWITCH ', 'Match'],
     ]))->not->toThrow(InvalidConfigurationException::class);
 });
+
+it('refuses a non-string todo comment', function (): void {
+    expect(fn () => new ForbidKeywordUsageRector()->configure([
+        ForbidKeywordUsageRector::TODO_COMMENT => true,
+    ]))->toThrow(
+        InvalidConfigurationException::class,
+        'The "todo_comment" configuration must be a string.',
+    );
+});

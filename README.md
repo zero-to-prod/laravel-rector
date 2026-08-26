@@ -548,8 +548,9 @@ every use is reported as an error naming the keyword and the line it is
 written on.
 
 Configured with `leave_todo`, the rule leaves a comment on the closest
-statement carrying the keyword instead of reporting an error. Running twice
-leaves one comment rather than two.
+statement carrying the keyword instead of reporting an error. Set
+`todo_comment` to replace the complete comment, including its `TODO` keyword.
+Running twice leaves one comment rather than two.
 
 Configured with:
 
@@ -579,11 +580,12 @@ Configured with:
         'match',
     ],
     'leave_todo' => true,
+    'todo_comment' => '// FIXME: replace this match expression',
 ])
 ```
 
 ```diff
-+// TODO: do not use PHP keyword match
++// FIXME: replace this match expression
  return match ($status) {
      'paid' => true,
      default => false,

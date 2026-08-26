@@ -18,7 +18,7 @@ namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidKeywordUsageLeaveT
 
 function status(int $status): string
 {
-    // TODO: do not use PHP keyword match
+    // FIXME: replace forbidden keyword usage
     return match ($status) {
         200 => 'ok',
         default => 'error',

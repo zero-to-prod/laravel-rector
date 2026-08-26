@@ -44,16 +44,28 @@ trait LeavesTodo
      */
     private function annotate(Node $Node, string $violation): ?Node
     {
-        $todo = self::TODO.$violation;
+        return $this->annotateWithComment($Node, self::TODO.$violation);
+    }
+
+    /**
+     * The node carrying the complete supplied comment, or null when it already carries it.
+     *
+     * @template TNode of Node
+     *
+     * @param  TNode  $Node
+     * @return TNode|null
+     */
+    private function annotateWithComment(Node $Node, string $comment): ?Node
+    {
         $comments = $Node->getComments();
 
         foreach ($comments as $Comment) {
-            if ($Comment->getText() === $todo) {
+            if ($Comment->getText() === $comment) {
                 return null;
             }
         }
 
-        $comments[] = new Comment($todo);
+        $comments[] = new Comment($comment);
         $Node->setAttribute(AttributeKey::COMMENTS, $comments);
 
         return $Node;

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace ZeroToProd\LaravelRector\Rector;
 
 use PhpParser\Node;
+use PhpParser\Node\Stmt;
+use PhpParser\NodeFinder;
+use PhpParser\Token;
 use Rector\Contract\Rector\ConfigurableRectorInterface;
 use Rector\Exception\Configuration\InvalidConfigurationException;
 use Rector\Exception\ShouldNotHappenException;
@@ -27,8 +30,8 @@ use ZeroToProd\LaravelRector\Concerns\LeavesTodo;
  * There is no generally correct rewrite for a forbidden language construct, so every use is
  * reported as an error naming the keyword and the line it is written on.
  *
- * Configured with `leave_todo`, the rule reports nothing: choosing the replacement remains a
- * decision for whoever reads the code.
+ * Configured with `leave_todo`, the rule leaves a comment on the closest statement carrying the
+ * keyword instead of reporting an error. Running twice leaves one comment rather than two.
  */
 final class ForbidKeywordUsageRector extends AbstractRector implements ConfigurableRectorInterface, DocumentedRuleInterface
 {
@@ -161,6 +164,22 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
                     CODE_SAMPLE,
                 [self::KEYWORDS => ['switch']],
             ),
+            new ConfiguredCodeSample(
+                <<<'CODE_SAMPLE'
+                    return match ($status) {
+                        'paid' => true,
+                        default => false,
+                    };
+                    CODE_SAMPLE,
+                <<<'CODE_SAMPLE'
+                    // TODO: do not use PHP keyword match
+                    return match ($status) {
+                        'paid' => true,
+                        default => false,
+                    };
+                    CODE_SAMPLE,
+                [self::KEYWORDS => ['match'], self::LEAVE_TODO => true],
+            ),
         ]);
     }
 
@@ -171,19 +190,22 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
         return [FileNode::class];
     }
 
-    /** @throws ShouldNotHappenException */
-    public function refactor(Node $node): null
+    /**
+     * @param  FileNode  $node
+     *
+     * @throws ShouldNotHappenException
+     */
+    public function refactor(Node $node): ?Node
     {
-        if ($this->leavesTodo()) {
+        $Tokens = $this->forbiddenTokens();
+
+        if ($Tokens === []) {
             return null;
         }
 
-        foreach ($this->file->getOldTokens() as $Token) {
+        if (! $this->leavesTodo()) {
+            $Token = $Tokens[0];
             $keyword = $this->normalize($Token->text);
-
-            if (! isset($this->keywords[$keyword]) || ! $Token->is($this->keywords[$keyword])) {
-                continue;
-            }
 
             throw new ShouldNotHappenException(sprintf(
                 'PHP keyword "%s" is forbidden. Rewrite the code without it. See %s:%d',
@@ -193,7 +215,59 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
             ));
         }
 
-        return null;
+        /** @var list<Stmt> $Statements */
+        $Statements = new NodeFinder()->findInstanceOf($node, Stmt::class);
+        $changed = false;
+
+        foreach ($Tokens as $Token) {
+            $Statement = $this->closestStatement($Statements, $Token);
+
+            assert($Statement instanceof Stmt);
+
+            if ($this->annotate($Statement, sprintf('do not use PHP keyword %s', $this->normalize($Token->text))) instanceof Node) {
+                $changed = true;
+            }
+        }
+
+        return $changed ? $node : null;
+    }
+
+    /** @return list<Token> */
+    private function forbiddenTokens(): array
+    {
+        $Tokens = [];
+
+        foreach ($this->file->getOldTokens() as $Token) {
+            $keyword = $this->normalize($Token->text);
+
+            if (isset($this->keywords[$keyword]) && $Token->is($this->keywords[$keyword])) {
+                $Tokens[] = $Token;
+            }
+        }
+
+        return $Tokens;
+    }
+
+    /**
+     * The smallest statement whose source range carries the token.
+     *
+     * @param  list<Stmt>  $Statements
+     */
+    private function closestStatement(array $Statements, Token $Token): ?Stmt
+    {
+        $closest = null;
+
+        foreach ($Statements as $Statement) {
+            if ($Statement->getStartFilePos() > $Token->pos || $Statement->getEndFilePos() < $Token->pos) {
+                continue;
+            }
+
+            if ($closest === null || $Statement->getEndFilePos() - $Statement->getStartFilePos() < $closest->getEndFilePos() - $closest->getStartFilePos()) {
+                $closest = $Statement;
+            }
+        }
+
+        return $closest;
     }
 
     /** A keyword as PHP compares it, with insignificant casing and whitespace removed. */

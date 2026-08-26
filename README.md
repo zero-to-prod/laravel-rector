@@ -547,8 +547,9 @@ There is no generally correct rewrite for a forbidden language construct, so
 every use is reported as an error naming the keyword and the line it is
 written on.
 
-Configured with `leave_todo`, the rule reports nothing: choosing the
-replacement remains a decision for whoever reads the code.
+Configured with `leave_todo`, the rule leaves a comment on the closest
+statement carrying the keyword instead of reporting an error. Running twice
+leaves one comment rather than two.
 
 Configured with:
 
@@ -568,6 +569,25 @@ Configured with:
 -        return false;
 -}
 +return $status === 'paid';
+```
+
+Configured with:
+
+```php
+->withConfiguredRule(ForbidKeywordUsageRector::class, [
+    'keywords' => [
+        'match',
+    ],
+    'leave_todo' => true,
+])
+```
+
+```diff
++// TODO: do not use PHP keyword match
+ return match ($status) {
+     'paid' => true,
+     default => false,
+ };
 ```
 
 ### `RenameParamToMatchTypeExactCaseRector`

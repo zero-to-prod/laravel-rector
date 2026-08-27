@@ -80,7 +80,7 @@ class Api extends Tool
 
             $class = new ReflectionClass($name);
 
-            if (str_starts_with($name, $namespace.'\\Internal\\') || str_contains((string) $class->getDocComment(), '@internal')) {
+            if (self::internal($namespace, $class)) {
                 continue;
             }
 
@@ -88,6 +88,13 @@ class Api extends Tool
         }
 
         return $classes;
+    }
+
+    /** @param  ReflectionClass<object>  $ReflectionClass */
+    private static function internal(string $namespace, ReflectionClass $ReflectionClass): bool
+    {
+        return str_starts_with($ReflectionClass->getName(), $namespace.'\\Internal\\')
+            || str_contains((string) $ReflectionClass->getDocComment(), '@internal');
     }
 
     /**
@@ -120,13 +127,19 @@ class Api extends Tool
     {
         $parent = $ReflectionClass->getParentClass();
 
+        // An internal parent is not itself listed, so naming it would point at something this
+        // same tool leaves out — what a rule extends is not part of what it promises a caller.
+        $extends = $parent !== false && ! str_contains((string) $parent->getDocComment(), '@internal')
+            ? 'extends '.$parent->getName()
+            : '';
+
         return implode(' ', array_filter([
             $ReflectionClass->isFinal() ? 'final' : '',
             $ReflectionClass->isAbstract() && ! $ReflectionClass->isInterface() ? 'abstract' : '',
             $ReflectionClass->isReadOnly() ? 'readonly' : '',
             self::keyword($ReflectionClass),
             self::shortName($ReflectionClass),
-            $parent === false ? '' : 'extends '.$parent->getName(),
+            $extends,
             $ReflectionClass->getInterfaceNames() === [] ? '' : 'implements '.implode(', ', $ReflectionClass->getInterfaceNames()),
         ]));
     }

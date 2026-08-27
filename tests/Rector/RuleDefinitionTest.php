@@ -10,11 +10,14 @@ use ZeroToProd\LaravelRector\Rector\CollapseSingleLineDocblockRector;
 use ZeroToProd\LaravelRector\Rector\EnforceControllerSuffixRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRouteRector;
+use ZeroToProd\LaravelRector\Rector\EnforceRegisteredClassRector;
 use ZeroToProd\LaravelRector\Rector\ForbidBladeAttributeValueRector;
+use ZeroToProd\LaravelRector\Rector\ForbidClassDependencyRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassUsageRector;
 use ZeroToProd\LaravelRector\Rector\ForbidCommentPhraseRector;
 use ZeroToProd\LaravelRector\Rector\ForbidDuplicateBladeElementRector;
 use ZeroToProd\LaravelRector\Rector\ForbidKeywordUsageRector;
+use ZeroToProd\LaravelRector\Rector\ForbidNamespaceDependencyRector;
 use ZeroToProd\LaravelRector\Rector\RenameParamToMatchTypeExactCaseRector;
 
 it('documents what it does with a before and after sample', function (DocumentedRuleInterface $Rector): void {
@@ -33,12 +36,15 @@ it('documents what it does with a before and after sample', function (Documented
     fn (): AddTypeToConstOnReadonlyClassRector => new ReflectionClass(AddTypeToConstOnReadonlyClassRector::class)->newInstanceWithoutConstructor(),
     fn (): CollapseSingleLineDocblockRector => new CollapseSingleLineDocblockRector,
     fn (): EnforceControllerSuffixRector => new EnforceControllerSuffixRector,
+    fn (): EnforceRegisteredClassRector => new EnforceRegisteredClassRector,
     fn (): EnforceInvokableControllerRector => new EnforceInvokableControllerRector,
     fn (): EnforceInvokableControllerRouteRector => new EnforceInvokableControllerRouteRector,
     fn (): ForbidBladeAttributeValueRector => new ForbidBladeAttributeValueRector,
+    fn (): ForbidClassDependencyRector => new ForbidClassDependencyRector,
     fn (): ForbidClassUsageRector => new ForbidClassUsageRector,
     fn (): ForbidCommentPhraseRector => new ForbidCommentPhraseRector,
     fn (): ForbidDuplicateBladeElementRector => new ForbidDuplicateBladeElementRector,
     fn (): ForbidKeywordUsageRector => new ForbidKeywordUsageRector,
+    fn (): ForbidNamespaceDependencyRector => new ForbidNamespaceDependencyRector,
     fn (): RenameParamToMatchTypeExactCaseRector => new ReflectionClass(RenameParamToMatchTypeExactCaseRector::class)->newInstanceWithoutConstructor(),
 ]);

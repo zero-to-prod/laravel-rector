@@ -42,11 +42,14 @@ php artisan vendor:publish --tag=laravel-rector-config
 - [`EnforceControllerSuffixRector`](#enforcecontrollersuffixrector) — Controllers must be named with a Controller suffix
 - [`EnforceInvokableControllerRector`](#enforceinvokablecontrollerrector) — Controllers must be readonly and invokable, declaring __invoke and no other public method
 - [`EnforceInvokableControllerRouteRector`](#enforceinvokablecontrollerrouterector) — Routes must map to an invokable controller class, never to a method
+- [`EnforceRegisteredClassRector`](#enforceregisteredclassrector) — Classes of a registered kind must be named by their registry
 - [`ForbidBladeAttributeValueRector`](#forbidbladeattributevaluerector) — Blade templates must not write a forbidden value in a configured attribute
+- [`ForbidClassDependencyRector`](#forbidclassdependencyrector) — Namespaces must not name a class a configured direction forbids them
 - [`ForbidClassUsageRector`](#forbidclassusagerector) — Statements must not name a configured class
 - [`ForbidCommentPhraseRector`](#forbidcommentphraserector) — Comments must not carry a configured phrase
 - [`ForbidDuplicateBladeElementRector`](#forbidduplicatebladeelementrector) — Blade templates must write a configured element once
 - [`ForbidKeywordUsageRector`](#forbidkeywordusagerector) — PHP files must not use a configured keyword
+- [`ForbidNamespaceDependencyRector`](#forbidnamespacedependencyrector) — Namespaces must not name a namespace a configured direction forbids them
 - [`RenameParamToMatchTypeExactCaseRector`](#renameparamtomatchtypeexactcaserector) — Rename param to match class type hint exactly (PascalCase)
 
 Register the rules you want in `rector.php`:
@@ -59,11 +62,14 @@ use ZeroToProd\LaravelRector\Rector\CollapseSingleLineDocblockRector;
 use ZeroToProd\LaravelRector\Rector\EnforceControllerSuffixRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRouteRector;
+use ZeroToProd\LaravelRector\Rector\EnforceRegisteredClassRector;
 use ZeroToProd\LaravelRector\Rector\ForbidBladeAttributeValueRector;
+use ZeroToProd\LaravelRector\Rector\ForbidClassDependencyRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassUsageRector;
 use ZeroToProd\LaravelRector\Rector\ForbidCommentPhraseRector;
 use ZeroToProd\LaravelRector\Rector\ForbidDuplicateBladeElementRector;
 use ZeroToProd\LaravelRector\Rector\ForbidKeywordUsageRector;
+use ZeroToProd\LaravelRector\Rector\ForbidNamespaceDependencyRector;
 use ZeroToProd\LaravelRector\Rector\RenameParamToMatchTypeExactCaseRector;
 
 return RectorConfig::configure()
@@ -79,11 +85,14 @@ return RectorConfig::configure()
         EnforceControllerSuffixRector::class,
         EnforceInvokableControllerRector::class,
         EnforceInvokableControllerRouteRector::class,
+        EnforceRegisteredClassRector::class,
         ForbidBladeAttributeValueRector::class,
+        ForbidClassDependencyRector::class,
         ForbidClassUsageRector::class,
         ForbidCommentPhraseRector::class,
         ForbidDuplicateBladeElementRector::class,
         ForbidKeywordUsageRector::class,
+        ForbidNamespaceDependencyRector::class,
         RenameParamToMatchTypeExactCaseRector::class,
     ]);
 ```
@@ -374,6 +383,65 @@ Configured with:
  Route::get('/user', [UserShowController::class, '__invoke']);
 ```
 
+### `EnforceRegisteredClassRector`
+
+A registry is a promise that everything of a kind is named in one place: the
+plugins the application installs, the handlers a dispatcher reaches, the
+indexes a page reads. What breaks the promise is never the registry — it is
+the class written to be registered and left out, which compiles, tests green
+from its own test, and is simply never reached.
+
+Which kinds those are is yours to name, with `registries`: the class
+registration is declared on, and what it registers — a contract the class
+declares with `implements`, a `namespace` it is filed under, a `suffix` it is
+named with. A class is held to being registered when every criterion given
+holds for it, so one criterion is a wide net and three is a narrow one, and an
+entry giving none is refused as the configuration is read.
+
+A namespace is written plainly to mean itself, or with a trailing `\*` to mean
+everything below it. Names are compared as PHP compares them, without regard
+to case or a leading slash. What a class declares is read from the
+declaration, so a contract it reaches through a parent is seen only where the
+parent itself is what `implements` names.
+
+The registry is read by reflection, which is what lets one file answer for
+another: its enum cases, its constants and its default property values are
+gathered, arrays among them flattened, and every string found is a
+registration. So a registry declares what it holds however it likes — a
+backed enum of class strings, a `const` array, the property a server lists its
+tools on — and a class named anywhere among them is registered.
+
+There is nothing to rewrite an unregistered class to, since where it belongs
+on the registry is the registry's business, so every one is reported as an
+error naming the class, the registry and the line. Configured with
+`leave_todo`, the rule leaves that sentence as a comment on the class instead.
+
+Configured with:
+
+```php
+->withConfiguredRule(EnforceRegisteredClassRector::class, [
+    'registries' => [
+        [
+            'registry' => 'App\\Plugins\\PluginIndex',
+            'implements' => 'App\\Plugins\\DescribesPlugin',
+            'namespace' => 'App\\Plugins\\*',
+        ],
+    ],
+])
+```
+
+```diff
+ enum PluginIndex: string
+ {
+     case adminLink = AdminLinkPlugin::class;
++    case sitemap = SitemapPlugin::class;
+ }
+
+ final readonly class SitemapPlugin implements DescribesPlugin
+ {
+ }
+```
+
 ### `ForbidBladeAttributeValueRector`
 
 An attribute value written by hand is a value a refactoring cannot follow: a
@@ -416,6 +484,65 @@ Configured with:
 ```diff
 -<a href="/home">Home</a>
 +<a href="{{ route('home') }}">Home</a>
+```
+
+### `ForbidClassDependencyRector`
+
+A mechanism a project has centralized — reflection, direct file access, a
+raw HTTP client — is a mechanism only the code that owns it should reach
+for. Everywhere else, reaching for it directly is a shortcut around whatever
+the owner enforces on the way: a plugin doing its own reflection instead of
+asking the host that already swept it, a domain object opening a file instead
+of asking the disk abstraction the rest of the codebase agreed on. It
+type-checks and it works, which is exactly why nothing but a rule catches it.
+
+This is `ForbidNamespaceDependencyRector`'s sibling, forbidding by the same
+shape and the same `dependencies`/`except` configuration, but at a different
+granularity: there, a forbidden target is a namespace, and a used class
+violates it by where it is declared. Here, a forbidden target is the class
+itself — named exactly, or by a trailing `*` naming a family that shares no
+namespace to forbid instead. PHP's own reflection classes are the case this
+exists for: `ReflectionClass`, `ReflectionMethod`, `ReflectionEnumBackedCase`
+and the rest are all declared globally, so no namespace pattern reaches them,
+and `Reflection*` does — matched, like every pattern here, against the used
+class's own full, resolved name.
+
+Read `ForbidNamespaceDependencyRector` for what `dependencies` and `except`
+mean, how a statement is found to name a class, and what happens when it does.
+The one difference is this: there, `App\Http\*` is read against a used class's
+namespace; here, the identical pattern is read against the used class's full
+name instead — which still means "every class under `App\Http`," since every
+one of them has a full name starting with `App\Http\`, and additionally lets a
+bare prefix with no namespace separator, `Reflection*`, reach a family that
+was never inside a namespace to begin with.
+
+Configured with:
+
+```php
+->withConfiguredRule(ForbidClassDependencyRector::class, [
+    'dependencies' => [
+        'App\\Plugins\\*' => [
+            'Reflection*',
+        ],
+    ],
+    'except' => [
+        'App\\Plugins\\RouteTags\\LegacyBridge',
+    ],
+])
+```
+
+```diff
+ namespace App\Plugins\AdminLink;
+
+ final class AdminLinkPlugin
+ {
+-    public function tagged(string $enum, string $case): array
++    public function tagged(TaggedRoute $TaggedRoute): array
+     {
+-        return new ReflectionEnumBackedCase($enum, $case)->getAttributes();
++        return $TaggedRoute->attributes;
+     }
+ }
 ```
 
 ### `ForbidClassUsageRector`
@@ -590,6 +717,77 @@ Configured with:
      'paid' => true,
      default => false,
  };
+```
+
+### `ForbidNamespaceDependencyRector`
+
+A dependency has a direction, and the direction is what a layer, a module or a
+package is: a domain does not reach for the delivery mechanism that calls it,
+a host declaring a contract does not know what implements it, and a package's
+root does not name the directories filed beneath it. PHP says none of that,
+and every one of those inversions type-checks, passes its tests, and reads as
+a convenience at the moment it is written.
+
+Which directions those are is yours to name, with `dependencies`: a namespace,
+keyed to the namespaces it must not name. `except` names the classes no
+direction applies to, which is what a registry is — the one place allowed to
+know both sides.
+
+A name is written plainly, `App\Domain`, to mean itself, or with a trailing
+`\*`, `App\Domain\*`, to mean everything below it. What "below" counts is what
+the name is read against: a direction is read against the namespace a file
+declares, so `App\Domain\*` is every namespace under it and not `App\Domain`
+itself — which is how a package's root is forbidden its own children while
+the files sharing that root go on naming each other. An exception is read
+against a class, so `App\Plugins\*` is every class under `App\Plugins`. Names
+are compared as PHP compares them, without regard to case or a leading slash.
+
+A statement names a namespace however PHP lets it: an import, a parent, an
+interface, an attribute, a type, a `new`, a static call. The name is read as
+resolved, so the short name an import brought in and the fully qualified one
+are the same class. A statement nested in another waits its own turn, so the
+violation is reported against the line the name is written on.
+
+There is nothing to rewrite a forbidden dependency to — the fix is an
+interface, an inversion or a registry, and which of the three is a decision
+— so every statement naming one is reported as an error naming both
+namespaces and the line. Configured with `leave_todo`, the rule leaves that
+sentence as a comment where it found it instead.
+
+A forbidden target here is a namespace: the check is what the used class's own
+namespace matches. Forbidding a specific class, or a family of classes sharing
+a name rather than a namespace — PHP's own `Reflection*`, all declared
+globally — is `ForbidClassDependencyRector`.
+
+Configured with:
+
+```php
+->withConfiguredRule(ForbidNamespaceDependencyRector::class, [
+    'dependencies' => [
+        'App\\Domain\\*' => [
+            'App\\Http\\*',
+        ],
+    ],
+    'except' => [
+        'App\\Domain\\Registry',
+    ],
+])
+```
+
+```diff
+ namespace App\Domain\Billing;
+
+-use App\Http\Controllers\InvoiceController;
+-
+ final class Invoice
+ {
+-    public function url(): string
++    public function url(GeneratesInvoiceUrls $GeneratesInvoiceUrls): string
+     {
+-        return InvoiceController::urlFor($this);
++        return $GeneratesInvoiceUrls->for($this);
+     }
+ }
 ```
 
 ### `RenameParamToMatchTypeExactCaseRector`

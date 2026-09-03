@@ -43,6 +43,7 @@ php artisan vendor:publish --tag=laravel-rector-config
 - [`EnforceInvokableControllerRector`](#enforceinvokablecontrollerrector) — Controllers must be readonly and invokable, declaring __invoke and no other public method
 - [`EnforceInvokableControllerRouteRector`](#enforceinvokablecontrollerrouterector) — Routes must map to an invokable controller class, never to a method
 - [`EnforceRegisteredClassRector`](#enforceregisteredclassrector) — Classes of a registered kind must be named by their registry
+- [`ForbidAttributedClassDependencyRector`](#forbidattributedclassdependencyrector) — Classes carrying a configured attribute must not name another class carrying it
 - [`ForbidBladeAttributeValueRector`](#forbidbladeattributevaluerector) — Blade templates must not write a forbidden value in a configured attribute
 - [`ForbidClassDependencyRector`](#forbidclassdependencyrector) — Namespaces must not name a class a configured direction forbids them
 - [`ForbidClassUsageRector`](#forbidclassusagerector) — Statements must not name a configured class
@@ -63,6 +64,7 @@ use ZeroToProd\LaravelRector\Rector\EnforceControllerSuffixRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRouteRector;
 use ZeroToProd\LaravelRector\Rector\EnforceRegisteredClassRector;
+use ZeroToProd\LaravelRector\Rector\ForbidAttributedClassDependencyRector;
 use ZeroToProd\LaravelRector\Rector\ForbidBladeAttributeValueRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassDependencyRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassUsageRector;
@@ -86,6 +88,7 @@ return RectorConfig::configure()
         EnforceInvokableControllerRector::class,
         EnforceInvokableControllerRouteRector::class,
         EnforceRegisteredClassRector::class,
+        ForbidAttributedClassDependencyRector::class,
         ForbidBladeAttributeValueRector::class,
         ForbidClassDependencyRector::class,
         ForbidClassUsageRector::class,
@@ -439,6 +442,75 @@ Configured with:
 
  final readonly class SitemapPlugin implements DescribesPlugin
  {
+ }
+```
+
+### `ForbidAttributedClassDependencyRector`
+
+Some kinds of class are defined by being flat. An effect that performs exactly
+one side effect stops being atomic the moment it calls another effect; an
+action that orchestrates effects stops being the single place branching lives
+the moment it calls another action. Both read as a convenience at the moment
+they are written, both type-check, and neither is caught by anything but
+review.
+
+Which kinds those are is yours to name, with `attributes`: a list of the
+attributes that mark a class as one of them. A class carrying a configured
+attribute must not name another class carrying that same attribute. The check
+is pairwise and per attribute, never across two of them, so an `#[Action]`
+naming an `#[Effect]` is the direction the layering is for and is left alone.
+A configuration naming no attribute is refused as it is read.
+
+Membership is the attribute, not the namespace, which is the whole reason this
+rule exists rather than a direction on `ForbidNamespaceDependencyRector`: an
+effect, the effects it may not name and the `#[Effect]` attribute marking all
+of them are filed under one namespace, so forbidding that namespace itself
+would forbid every effect from naming the attribute that makes it one. Here
+the attribute class is simply never a match — what marks a class `#[Effect]`
+is not itself marked `#[Effect]`.
+
+What a class declares is read from the declaration, so an attribute it
+inherits from a parent does not make it one of the kind. The declaration a
+statement is written in is the one it is read against, and a statement written
+before any of them — an import — is read against the first declaration the
+file carries one on. What a named class declares is read by reflection, so a
+class the analysis cannot resolve — unautoloadable, or not there at all —
+carries nothing and is left alone. Only a file whose class carries a
+configured attribute is reflected against at all.
+
+A statement names a class however PHP lets it: an import, a parent, an
+interface, an attribute, a type, a `new`, a static call. The name is read as
+resolved, so the short name an import brought in and the fully qualified one
+are the same class. A class naming itself — `self`, `static`, or its own
+name written out — names nothing new.
+
+There is nothing to rewrite a forbidden dependency to — the fix is to hoist
+the call into the layer that orchestrates, which is a decision — so every
+statement naming one is reported as an error naming both classes, the
+attribute they share and the line. Configured with `leave_todo`, the rule
+leaves that sentence as a comment where it found it instead.
+
+Configured with:
+
+```php
+->withConfiguredRule(ForbidAttributedClassDependencyRector::class, [
+    'attributes' => [
+        'App\\Domain\\Effect\\Effect',
+        'App\\Domain\\Action\\Action',
+    ],
+])
+```
+
+```diff
+ namespace App\Domain\Effect;
+
+ #[Effect]
+ final readonly class ChargeCard
+ {
+     public function __invoke(Order $Order): void
+     {
+-        new SendReceipt()($Order);
+     }
  }
 ```
 

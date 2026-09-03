@@ -11,6 +11,7 @@ use ZeroToProd\LaravelRector\Rector\EnforceControllerSuffixRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRector;
 use ZeroToProd\LaravelRector\Rector\EnforceInvokableControllerRouteRector;
 use ZeroToProd\LaravelRector\Rector\EnforceRegisteredClassRector;
+use ZeroToProd\LaravelRector\Rector\ForbidAttributedClassDependencyRector;
 use ZeroToProd\LaravelRector\Rector\ForbidBladeAttributeValueRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassDependencyRector;
 use ZeroToProd\LaravelRector\Rector\ForbidClassUsageRector;
@@ -39,6 +40,7 @@ it('documents what it does with a before and after sample', function (Documented
     fn (): EnforceRegisteredClassRector => new EnforceRegisteredClassRector,
     fn (): EnforceInvokableControllerRector => new EnforceInvokableControllerRector,
     fn (): EnforceInvokableControllerRouteRector => new EnforceInvokableControllerRouteRector,
+    fn (): ForbidAttributedClassDependencyRector => new ReflectionClass(ForbidAttributedClassDependencyRector::class)->newInstanceWithoutConstructor(),
     fn (): ForbidBladeAttributeValueRector => new ForbidBladeAttributeValueRector,
     fn (): ForbidClassDependencyRector => new ForbidClassDependencyRector,
     fn (): ForbidClassUsageRector => new ForbidClassUsageRector,

@@ -16,6 +16,7 @@ use Rector\Exception\ShouldNotHappenException;
 use Rector\Rector\AbstractRector;
 use ZeroToProd\LaravelRector\Concerns\LeavesTodo;
 use ZeroToProd\LaravelRector\Concerns\MatchesNames;
+use ZeroToProd\LaravelRector\Concerns\NamesClasses;
 
 /**
  * The shape behind every "a namespace must not reach for a forbidden target" rule: a source
@@ -36,6 +37,7 @@ abstract class AbstractNamespaceScopedDependencyRector extends AbstractRector im
         configure as private configureLeavesTodo;
     }
     use MatchesNames;
+    use NamesClasses;
 
     public const string DEPENDENCIES = 'dependencies';
 
@@ -170,41 +172,10 @@ abstract class AbstractNamespaceScopedDependencyRector extends AbstractRector im
         return array_any($this->except, fn (string $pattern): bool => $this->matches($this->normalize($class), $pattern));
     }
 
-    /**
-     * The forbidden class the node names, as the file resolves it, looking past the statements
-     * nested in it: those arrive as statements of their own.
-     */
+    /** The forbidden class the node names, as the file resolves it. */
     private function forbiddenClass(Node $Node): ?string
     {
-        foreach ($Node->getSubNodeNames() as $subNodeName) {
-            /** @var mixed $subNode */
-            $subNode = $Node->{$subNodeName};
-
-            /** @var mixed $child */
-            foreach (is_array($subNode) ? $subNode : [$subNode] as $child) {
-                if (! $child instanceof Node || $child instanceof Stmt) {
-                    continue;
-                }
-
-                if ($child instanceof Name) {
-                    $class = (string) $this->getName($child);
-
-                    if ($this->isForbidden($class)) {
-                        return $class;
-                    }
-
-                    continue;
-                }
-
-                $found = $this->forbiddenClass($child);
-
-                if ($found !== null) {
-                    return $found;
-                }
-            }
-        }
-
-        return null;
+        return $this->namedClass($Node, $this->isForbidden(...));
     }
 
     /**

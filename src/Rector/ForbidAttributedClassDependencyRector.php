@@ -156,9 +156,9 @@ final class ForbidAttributedClassDependencyRector extends AbstractRector impleme
      */
     public function refactor(Node $node): ?Node
     {
-        if ($this->filePath !== $this->file->getFilePath()) {
-            $this->filePath = $this->file->getFilePath();
-            [$this->source, $this->carried] = $this->declaration($this->file->getNewStmts());
+        if ($this->filePath !== $this->getFile()->getFilePath()) {
+            $this->filePath = $this->getFile()->getFilePath();
+            [$this->source, $this->carried] = $this->declaration($this->getFile()->getNewStmts());
         }
 
         if ($node instanceof ClassLike) {
@@ -261,14 +261,12 @@ final class ForbidAttributedClassDependencyRector extends AbstractRector impleme
     {
         $name = $this->normalize($class);
 
-        if (! isset($this->carries[$name])) {
-            $this->carries[$name] = $this->reflectionProvider->hasClass($class)
-                ? array_map(
-                    fn (AttributeReflection $AttributeReflection): string => $this->normalize($AttributeReflection->getName()),
-                    $this->reflectionProvider->getClass($class)->getAttributes(),
-                )
-                : [];
-        }
+        $this->carries[$name] ??= $this->reflectionProvider->hasClass($class)
+            ? array_map(
+                fn (AttributeReflection $AttributeReflection): string => $this->normalize($AttributeReflection->getName()),
+                $this->reflectionProvider->getClass($class)->getAttributes(),
+            )
+            : [];
 
         return $this->carries[$name];
     }

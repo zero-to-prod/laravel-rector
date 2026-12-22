@@ -191,7 +191,7 @@ final class EnforceRegisteredClassRector extends AbstractRector implements Confi
             $violation = sprintf('%s is not registered on %s', $class, $registry[self::REGISTRY]);
 
             if (! $this->leavesTodo()) {
-                throw new ShouldNotHappenException(sprintf('%s. See %s:%d', $violation, $this->file->getFilePath(), $node->getStartLine()));
+                throw new ShouldNotHappenException(sprintf('%s. See %s:%d', $violation, $this->getFile()->getFilePath(), $node->getStartLine()));
             }
 
             return $this->annotate($node, $violation);

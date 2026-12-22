@@ -113,7 +113,7 @@ final class ForbidCommentPhraseRector extends AbstractRector implements Configur
             return null;
         }
 
-        foreach ($this->file->getOldTokens() as $Token) {
+        foreach ($this->getFile()->getOldTokens() as $Token) {
             if (! $Token->is([T_COMMENT, T_DOC_COMMENT])) {
                 continue;
             }
@@ -129,7 +129,7 @@ final class ForbidCommentPhraseRector extends AbstractRector implements Configur
                             'Comment carries the forbidden phrase %s: "%s". Rewrite the comment, or drop it. See %s:%d',
                             $phrase,
                             trim(ltrim(trim($line), '*#/')),
-                            $this->file->getFilePath(),
+                            $this->getFile()->getFilePath(),
                             $Token->line + $offset,
                         )
                     );

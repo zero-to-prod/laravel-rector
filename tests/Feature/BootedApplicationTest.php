@@ -9,7 +9,7 @@ use ZeroToProd\LaravelRector\Tests\Fixtures\Application\UserShow;
 
 it('boots the application it is pointed at when none is booted', function (): void {
     withoutApplication(function (): void {
-        BootedApplication::at(dirname(__DIR__).'/Fixtures/Application');
+        BootedApplication::at(__DIR__.'/../Fixtures/Application');
 
         expect(collect(RoutedControllers::all())->firstOrFail()->class)->toBe(UserShow::class);
 

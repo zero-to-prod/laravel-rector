@@ -8,7 +8,7 @@ use ZeroToProd\LaravelRector\Internal\Mcp\Tools\Api;
 function renderFixtures(): string
 {
     return Api::render(
-        dirname(__DIR__).'/Fixtures/PublicApi',
+        __DIR__.'/../Fixtures/PublicApi',
         'ZeroToProd\\LaravelRector\\Tests\\Fixtures\\PublicApi',
     );
 }

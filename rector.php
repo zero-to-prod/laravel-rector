@@ -10,6 +10,8 @@ return RectorConfig::configure()
         __DIR__.'/src',
         __DIR__.'/tests',
     ])
+    // Parallel workers corrupt the heap and crash when pcov is loaded (seen on PHP 8.5.12).
+    ->withoutParallel()
     ->withPhpSets(php84: true)
     ->withPreparedSets(
         deadCode: true,

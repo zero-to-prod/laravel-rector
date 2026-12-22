@@ -226,7 +226,7 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
             throw new ShouldNotHappenException(sprintf(
                 'PHP keyword "%s" is forbidden. Rewrite the code without it. See %s:%d',
                 $keyword,
-                $this->file->getFilePath(),
+                $this->getFile()->getFilePath(),
                 $Token->line,
             ));
         }
@@ -258,7 +258,7 @@ final class ForbidKeywordUsageRector extends AbstractRector implements Configura
     {
         $Tokens = [];
 
-        foreach ($this->file->getOldTokens() as $Token) {
+        foreach ($this->getFile()->getOldTokens() as $Token) {
             $keyword = $this->normalize($Token->text);
 
             if (isset($this->keywords[$keyword]) && $Token->is($this->keywords[$keyword])) {

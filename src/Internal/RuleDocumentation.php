@@ -38,7 +38,7 @@ final class RuleDocumentation
     /** The section as the package's own rules describe themselves. */
     public static function section(): string
     {
-        return self::render(dirname(__DIR__).'/Rector', 'ZeroToProd\\LaravelRector\\Rector');
+        return self::render(__DIR__.'/../Rector', 'ZeroToProd\\LaravelRector\\Rector');
     }
 
     /**

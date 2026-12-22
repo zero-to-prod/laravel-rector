@@ -7,7 +7,7 @@ use ZeroToProd\LaravelRector\Internal\RuleDocumentation;
 function renderRuleDocs(): string
 {
     return RuleDocumentation::render(
-        dirname(__DIR__).'/Fixtures/RuleDocs',
+        __DIR__.'/../Fixtures/RuleDocs',
         'ZeroToProd\\LaravelRector\\Tests\\Fixtures\\RuleDocs',
     );
 }

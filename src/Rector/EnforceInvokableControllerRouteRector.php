@@ -263,6 +263,6 @@ final class EnforceInvokableControllerRouteRector extends AbstractRector impleme
 
     private function describeLocation(StaticCall|MethodCall $Node): string
     {
-        return sprintf('%s:%d', $this->file->getFilePath(), $Node->getStartLine());
+        return sprintf('%s:%d', $this->getFile()->getFilePath(), $Node->getStartLine());
     }
 }

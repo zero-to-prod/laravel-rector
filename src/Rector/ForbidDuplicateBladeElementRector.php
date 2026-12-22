@@ -100,13 +100,13 @@ final class ForbidDuplicateBladeElementRector extends AbstractRector implements 
             return null;
         }
 
-        $path = $this->file->getFilePath();
+        $path = $this->getFile()->getFilePath();
 
         if (! str_ends_with(strtolower($path), self::TEMPLATE)) {
             return null;
         }
 
-        $template = $this->uncommented($this->file->getFileContent());
+        $template = $this->uncommented($this->getFile()->getFileContent());
 
         foreach ($this->elements as $element) {
             $lines = $this->lines($element, $template);

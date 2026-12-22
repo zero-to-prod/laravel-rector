@@ -15,7 +15,7 @@
         "illuminate/support": "^13.0",
         "nikic/php-parser": "^5.8",
         "phpstan/phpstan": "^2.2",
-        "rector/rector": "^2.5",
+        "rector/rector": "^2.9",
         "symplify/rule-doc-generator-contracts": "^11.2"
     },
     "require-dev": {

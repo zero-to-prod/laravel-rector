@@ -152,7 +152,7 @@ final class EnforceControllerSuffixRector extends AbstractRector implements Conf
         );
 
         if (! $this->leavesTodo()) {
-            throw new ShouldNotHappenException(sprintf('%s See %s:%d', $violation, $this->file->getFilePath(), $node->getStartLine()));
+            throw new ShouldNotHappenException(sprintf('%s See %s:%d', $violation, $this->getFile()->getFilePath(), $node->getStartLine()));
         }
 
         return $this->annotate($node, $violation);

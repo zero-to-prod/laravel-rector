@@ -101,8 +101,8 @@ abstract class AbstractNamespaceScopedDependencyRector extends AbstractRector im
      */
     public function refactor(Node $node): ?Node
     {
-        if ($this->filePath !== $this->file->getFilePath()) {
-            $this->filePath = $this->file->getFilePath();
+        if ($this->filePath !== $this->getFile()->getFilePath()) {
+            $this->filePath = $this->getFile()->getFilePath();
             $this->namespace = '';
             $this->forbidden = [];
             $this->exempt = false;

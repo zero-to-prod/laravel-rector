@@ -59,7 +59,6 @@ final class ForbidBladeAttributeValueRector extends AbstractRector implements Co
     {
         $this->configureLeavesTodo($configuration);
 
-        /** @var mixed $attributes */
         $attributes = $configuration[self::ATTRIBUTES] ?? [];
 
         $this->attributes = [];
@@ -126,13 +125,13 @@ final class ForbidBladeAttributeValueRector extends AbstractRector implements Co
             return null;
         }
 
-        $path = $this->file->getFilePath();
+        $path = $this->getFile()->getFilePath();
 
         if (! str_ends_with(strtolower($path), self::TEMPLATE)) {
             return null;
         }
 
-        $template = $this->uncommented($this->file->getFileContent());
+        $template = $this->uncommented($this->getFile()->getFileContent());
 
         foreach ($this->attributes as $attribute => $pattern) {
             $violation = $this->violation($attribute, $pattern, $template);

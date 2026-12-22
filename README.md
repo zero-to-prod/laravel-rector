@@ -624,18 +624,17 @@ it is moving off, a helper a rewrite replaced, a package class it no longer
 wants reached directly.
 
 Which classes those are is yours to name, with `classes`. There is nothing to
-rewrite a forbidden class to, so the rule never changes the code: every
-statement naming one carries a comment saying so instead, and running twice
-leaves one comment rather than two.
+rewrite a forbidden class to, so a statement naming one is reported as an
+error naming the class and the line.
 
 A statement names a class however PHP lets it: an import, a parent, an
 interface, an attribute, a type, a `new`, a static call. The name is read as
 resolved, so the short name an import brought in and the fully qualified one
 are the same class. A statement nested in another waits its own turn, so the
-comment lands on the line the name is written on.
+violation lands on the line the name is written on.
 
-Configured with `leave_todo`, nothing changes: the comment is all this rule
-ever leaves.
+Configured with `leave_todo`, the rule leaves a comment on each statement
+naming one instead, and running twice leaves one comment rather than two.
 
 Configured with:
 
@@ -644,6 +643,7 @@ Configured with:
     'classes' => [
         'Illuminate\\Support\\Facades\\DB',
     ],
+    'leave_todo' => true,
 ])
 ```
 
@@ -918,9 +918,11 @@ the file.
 
 The comment is left on the statement the violation sits on, and running twice
 leaves one comment rather than two, so the option is safe to run in a loop
-while the todos are worked off. `ForbidTodoAnnotationRector` is the exception
-that proves the rule: configured this way it reports nothing at all, because
-the note it would leave is the comment it just found.
+while the todos are worked off. The exceptions are `ForbidCommentPhraseRector`,
+`ForbidBladeAttributeValueRector` and `ForbidDuplicateBladeElementRector`:
+configured this way they report nothing at all. For a comment phrase, the note
+left would be the comment just found; for a Blade template, it would be a note
+the page carries.
 
 ## Agent development
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsage;
+namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsageLeaveTodo;
 
 use DateTimeImmutable;
 use ZeroToProd\LaravelRector\Tests\Rector\Source\Legacy;
@@ -17,7 +17,7 @@ final class Order
 -----
 <?php
 
-namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsage;
+namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsageLeaveTodo;
 
 use DateTimeImmutable;
 // TODO: do not use ZeroToProd\LaravelRector\Tests\Rector\Source\Legacy

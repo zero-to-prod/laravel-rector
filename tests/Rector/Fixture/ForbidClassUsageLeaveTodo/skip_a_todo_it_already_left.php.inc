@@ -1,6 +1,6 @@
 <?php
 
-namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsage;
+namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsageLeaveTodo;
 
 // TODO: do not use ZeroToProd\LaravelRector\Tests\Rector\Source\Legacy
 use ZeroToProd\LaravelRector\Tests\Rector\Source\Legacy;

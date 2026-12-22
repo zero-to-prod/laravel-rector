@@ -9,6 +9,7 @@ use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use Rector\Contract\Rector\ConfigurableRectorInterface;
+use Rector\Exception\ShouldNotHappenException;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\Contract\DocumentedRuleInterface;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\ConfiguredCodeSample;
@@ -20,15 +21,16 @@ use ZeroToProd\LaravelRector\Concerns\LeavesTodo;
  * off, a helper a rewrite replaced, a package class it no longer wants reached directly.
  *
  * Which classes those are is yours to name, with `classes`. There is nothing to rewrite a
- * forbidden class to, so the rule never changes the code: every statement naming one carries
- * a comment saying so instead, and running twice leaves one comment rather than two.
+ * forbidden class to, so a statement naming one is reported as an error naming the class and
+ * the line.
  *
  * A statement names a class however PHP lets it: an import, a parent, an interface, an
  * attribute, a type, a `new`, a static call. The name is read as resolved, so the short name
  * an import brought in and the fully qualified one are the same class. A statement nested in
- * another waits its own turn, so the comment lands on the line the name is written on.
+ * another waits its own turn, so the violation lands on the line the name is written on.
  *
- * Configured with `leave_todo`, nothing changes: the comment is all this rule ever leaves.
+ * Configured with `leave_todo`, the rule leaves a comment on each statement naming one instead,
+ * and running twice leaves one comment rather than two.
  */
 final class ForbidClassUsageRector extends AbstractRector implements ConfigurableRectorInterface, DocumentedRuleInterface
 {
@@ -65,7 +67,7 @@ final class ForbidClassUsageRector extends AbstractRector implements Configurabl
                     // TODO: do not use Illuminate\Support\Facades\DB
                     $user = DB::table('users')->first();
                     CODE_SAMPLE,
-                [self::CLASSES => [DB::class]],
+                [self::CLASSES => [DB::class], self::LEAVE_TODO => true],
             ),
         ]);
     }
@@ -77,7 +79,11 @@ final class ForbidClassUsageRector extends AbstractRector implements Configurabl
         return [Stmt::class];
     }
 
-    /** @param  Stmt  $node */
+    /**
+     * @param  Stmt  $node
+     *
+     * @throws ShouldNotHappenException
+     */
     public function refactor(Node $node): ?Node
     {
         $class = $this->forbiddenClass($node);
@@ -86,7 +92,13 @@ final class ForbidClassUsageRector extends AbstractRector implements Configurabl
             return null;
         }
 
-        return $this->annotate($node, sprintf('do not use %s', $class));
+        $violation = sprintf('do not use %s', $class);
+
+        if (! $this->leavesTodo()) {
+            throw new ShouldNotHappenException(sprintf('%s. See %s:%d', $violation, $this->getFile()->getFilePath(), $node->getStartLine()));
+        }
+
+        return $this->annotate($node, $violation);
     }
 
     /**

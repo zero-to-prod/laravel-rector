@@ -1,6 +1,6 @@
 <?php
 
-namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsage;
+namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsageLeaveTodo;
 
 final class LegacyOrder extends \ZeroToProd\LaravelRector\Tests\Rector\Source\Legacy
 {
@@ -11,7 +11,7 @@ final class LegacyOrder extends \ZeroToProd\LaravelRector\Tests\Rector\Source\Le
 -----
 <?php
 
-namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsage;
+namespace ZeroToProd\LaravelRector\Tests\Rector\Fixture\ForbidClassUsageLeaveTodo;
 
 // TODO: do not use ZeroToProd\LaravelRector\Tests\Rector\Source\Legacy
 final class LegacyOrder extends \ZeroToProd\LaravelRector\Tests\Rector\Source\Legacy
